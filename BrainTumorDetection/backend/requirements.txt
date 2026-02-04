@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+python-multipart
+torch
+torchvision
+numpy
+opencv-python
+scikit-learn
+pillow
+matplotlib
+python-dotenv

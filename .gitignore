@@ -1,0 +1,9 @@
+BrainTumorDetection/backend/venv/
+__pycache__/
+*.pyc
+brisc_raw/
+temp_data/
+models/
+*.h5
+*.docx
+
