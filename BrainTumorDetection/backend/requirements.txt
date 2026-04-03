@@ -1,8 +1,7 @@
 fastapi
 uvicorn
 python-multipart
-torch
-torchvision
+tensorflow
 numpy
 opencv-python
 scikit-learn

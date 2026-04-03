@@ -20,8 +20,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include Routes
-app.include_router(router)
+# Include Routes with /api prefix to match frontend
+app.include_router(router, prefix="/api")
 
 @app.get("/")
 def read_root():

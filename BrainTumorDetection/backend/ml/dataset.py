@@ -1,92 +1,49 @@
-import os
-import cv2
-import glob
-import torch
-from torch.utils.data import Dataset, DataLoader
-from torchvision import transforms
-from PIL import Image
-import numpy as np
+from torchvision import transforms, datasets
+from torch.utils.data import DataLoader, Subset
+from sklearn.model_selection import train_test_split
 
-IMG_SIZE = (128, 128)
+def get_dataloaders(data_dir, batch_size=16, val_split=0.2):
+    """
+    Modular data ingestion with standardized medical-grade transforms.
+    Includes an automatic training/validation split if not pre-split.
+    """
+    
+    # Define a clean transforms pipeline
+    medical_transforms = transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.RandomHorizontalFlip(),
+        transforms.RandomRotation(15),
+        transforms.ToTensor(),
+        # Advanced statistics for MRI normalization
+        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+    ])
 
-def get_transforms(phase='train'):
-    if phase == 'train':
-        return transforms.Compose([
-            transforms.Resize(IMG_SIZE),
-            transforms.RandomHorizontalFlip(),
-            transforms.RandomRotation(10),
-            transforms.ToTensor(), # Converts to [0, 1]
-        ])
-    else:
-        return transforms.Compose([
-            transforms.Resize(IMG_SIZE),
-            transforms.ToTensor(),
-        ])
+    val_transforms = transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+    ])
 
-class BrainTumorDataset(Dataset):
-    def __init__(self, root_dir, phase='train'):
-        """
-        Args:
-            root_dir (string): Directory with all the images.
-            phase (string): 'train' or 'val'
-        """
-        self.root_dir = os.path.join(root_dir, phase)
-        self.files = []
-        self.labels = []
-        self.transform = get_transforms(phase)
-        
-        # Expecting structure: root/train/yes, root/train/no
-        for label in ['yes', 'no']:
-            class_dir = os.path.join(self.root_dir, label)
-            if not os.path.exists(class_dir):
-                continue
-                
-            y = 1.0 if label == 'yes' else 0.0
-            for img_file in glob.glob(os.path.join(class_dir, "*.*")):
-                self.files.append(img_file)
-                self.labels.append(y)
+    # 1. Load the full dataset
+    full_dataset = datasets.ImageFolder(root=data_dir, transform=medical_transforms)
     
-    def __len__(self):
-        return len(self.files)
-    
-    def __getitem__(self, idx):
-        img_path = self.files[idx]
-        image = Image.open(img_path).convert('RGB')
-        label = torch.tensor(self.labels[idx], dtype=torch.float32)
-        
-        if self.transform:
-            image = self.transform(image)
-            
-        return image, label
+    # 2. Extract targets for stratified split
+    targets = full_dataset.targets
+    train_idx, val_idx = train_test_split(
+        list(range(len(targets))), 
+        test_size=val_split, 
+        stratify=targets, 
+        random_state=42
+    )
 
-def get_dataloaders(data_dir, batch_size=32):
-    train_ds = BrainTumorDataset(data_dir, phase='train')
-    val_ds = BrainTumorDataset(data_dir, phase='val')
-    
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
-    
+    # 3. Create subsets
+    train_dataset = Subset(full_dataset, train_idx)
+    # Apply slightly different transforms to validation (no augmentation)
+    val_dataset = Subset(datasets.ImageFolder(root=data_dir, transform=val_transforms), val_idx)
+
+    # 4. Initialize Loaders
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=0)
+    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, num_workers=0)
+
+    print(f"📊 Dataset Split Complete: {len(train_loader.dataset)} Train | {len(val_loader.dataset)} Validation")
     return train_loader, val_loader
-
-def generate_dummy_data(base_dir="data"):
-    """
-    Generates a dummy dataset structure for testing the pipeline.
-    """
-    subsets = ['train', 'val']
-    classes = ['yes', 'no']
-    
-    if not os.path.exists(base_dir):
-        os.makedirs(base_dir)
-
-    for subset in subsets:
-        for cls in classes:
-            dir_path = os.path.join(base_dir, subset, cls)
-            os.makedirs(dir_path, exist_ok=True)
-            
-            # Generate 5 dummy images per class
-            for i in range(5):
-                img_array = np.random.randint(0, 255, (128, 128, 3), dtype=np.uint8)
-                img = Image.fromarray(img_array)
-                img.save(os.path.join(dir_path, f"dummy_{i}.jpg"))
-                
-    print(f"Dummy dataset generated at {os.path.abspath(base_dir)}")

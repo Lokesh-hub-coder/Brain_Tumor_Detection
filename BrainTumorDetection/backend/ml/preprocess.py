@@ -1,56 +1,54 @@
 import cv2
 import numpy as np
-import os
-from tensorflow.keras.preprocessing.image import ImageDataGenerator
+import logging
 
-IMG_SIZE = (128, 128)
+# Production-grade logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-def load_and_preprocess_image(image_path):
+# Standardized production resolution
+IMG_SIZE = (300, 300)
+
+class MedicalEnchanter:
     """
-    Loads an image, resizes it, and normalizes it.
+    Utility class for MRI image enhancement.
+    Uses CLAHE (Contrast Limited Adaptive Histogram Equalization)
+    to bring out tumor details.
+    """
+    def __init__(self, clip_limit=3.0, tile_grid_size=(8, 8)):
+        self.clahe = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=tile_grid_size)
+
+    def enhance(self, img):
+        """Enhances contrast while maintaining structure."""
+        if len(img.shape) == 3:
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        else:
+            gray = img
+        
+        enhanced = self.clahe.apply(gray)
+        return cv2.cvtColor(enhanced, cv2.COLOR_GRAY2RGB)
+
+def load_and_preprocess_image(image_path, target_size=IMG_SIZE):
+    """
+    Production utility for loading and enhancing a single image.
+    Used by the FastAPI inference backend.
     """
     try:
         img = cv2.imread(image_path)
         if img is None:
             return None
-        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        img = cv2.resize(img, IMG_SIZE)
-        img = img / 255.0  # Normalize to [0, 1]
-        return img
+        
+        # 1. Enhance
+        enchanter = MedicalEnchanter()
+        img = enchanter.enhance(img)
+        
+        # 2. Resize
+        img = cv2.resize(img, target_size)
+        
+        # 3. Scale [0, 1]
+        img = img / 255.0
+        return img.astype(np.float32)
+        
     except Exception as e:
-        print(f"Error loading image {image_path}: {e}")
+        logger.error(f"Error in preprocessing for {image_path}: {e}")
         return None
-
-def create_data_generators(data_dir, batch_size=32, val_split=0.2):
-    """
-    Creates training and validation data generators with augmentation.
-    """
-    train_datagen = ImageDataGenerator(
-        rescale=1./255,
-        rotation_range=20,
-        width_shift_range=0.2,
-        height_shift_range=0.2,
-        shear_range=0.2,
-        zoom_range=0.2,
-        horizontal_flip=True,
-        fill_mode='nearest',
-        validation_split=val_split
-    )
-
-    train_generator = train_datagen.flow_from_directory(
-        data_dir,
-        target_size=IMG_SIZE,
-        batch_size=batch_size,
-        class_mode='binary',
-        subset='training'
-    )
-
-    validation_generator = train_datagen.flow_from_directory(
-        data_dir,
-        target_size=IMG_SIZE,
-        batch_size=batch_size,
-        class_mode='binary',
-        subset='validation'
-    )
-
-    return train_generator, validation_generator

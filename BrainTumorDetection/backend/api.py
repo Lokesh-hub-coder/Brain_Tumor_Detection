@@ -1,44 +1,36 @@
 from fastapi import APIRouter, File, UploadFile, HTTPException
 from fastapi.responses import JSONResponse
-import torch
-from torchvision import transforms
+import tensorflow as tf
 from PIL import Image
 import io
 import json
 import os
 import sys
+import numpy as np
+import cv2
 
 # Import local ML modules
 sys.path.append(os.path.join(os.path.dirname(__file__), 'ml'))
-from ml.model import SimpleCNN
-from ml.dataset import IMG_SIZE
 
 router = APIRouter()
 
-MODEL_PATH = "model/brain_tumor_model.pth"
+# Use a robust absolute path for the model relative to this script
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, "../models/classification_model_v2.h5")
 HISTORY_PATH = "model/training_history.json"
 
 model = None
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 def load_model():
     global model
     if model is None:
         if os.path.exists(MODEL_PATH):
-            print(f"Loading model from {MODEL_PATH}...")
-            model = SimpleCNN().to(device)
-            model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
-            model.eval()
+            print(f"Loading TensorFlow model from {MODEL_PATH}...")
+            model = tf.keras.models.load_model(MODEL_PATH, compile=False)
         else:
-            print("Model not found at startup. Please train the model first.")
+            print("Model not found at startup. Please run 'train_classification.py' first.")
 
 load_model()
-
-# Transform for inference (must match validation transform)
-transform_pipeline = transforms.Compose([
-    transforms.Resize(IMG_SIZE),
-    transforms.ToTensor(),
-])
 
 @router.post("/predict")
 async def predict(file: UploadFile = File(...)):
@@ -46,27 +38,32 @@ async def predict(file: UploadFile = File(...)):
     if model is None:
         load_model()
         if model is None:
-            raise HTTPException(status_code=503, detail="Model not valid or not found. Train model first.")
+            raise HTTPException(status_code=503, detail="Model file not found. Please train first.")
     
     try:
         contents = await file.read()
         image = Image.open(io.BytesIO(contents)).convert('RGB')
         
-        # Preprocess
-        tensor_img = transform_pipeline(image).unsqueeze(0).to(device) # Batch dim
+        # Simple preprocessing: must match training exactly (resize + rescale)
+        img_np = np.array(image)
+        img_resized = cv2.resize(img_np, (224, 224))
+        img_normalized = img_resized.astype(np.float32) / 255.0
+        input_tensor = np.expand_dims(img_normalized, axis=0)
+
         
-        # Inference
-        with torch.no_grad():
-            output = model(tensor_img)
-            confidence = float(output.item())
+        # 2. Inference
+        preds = model.predict(input_tensor, verbose=0)
+        class_idx = np.argmax(preds[0])
+        confidence = float(np.max(preds[0]))
         
-        has_tumor = confidence > 0.5
-        label = "Tumor Detected" if has_tumor else "No Tumor"
+        # Labels (Standardized alphabetical)
+        labels = ["Glioma", "Meningioma", "No Tumor", "Pituitary"]
+        diagnosis = labels[class_idx]
         
         return JSONResponse(content={
-            "label": label,
+            "label": diagnosis,
             "confidence": confidence,
-            "has_tumor": has_tumor
+            "has_tumor": diagnosis != "No Tumor"
         })
         
     except Exception as e:
