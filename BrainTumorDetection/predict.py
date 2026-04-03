@@ -3,6 +3,7 @@ import cv2
 import numpy as np
 import tensorflow as tf
 import matplotlib.pyplot as plt
+from tensorflow.keras.applications.efficientnet import preprocess_input
 
 # --------------------
 # Configuration
@@ -40,10 +41,11 @@ print("✅ Models Loaded Successfully!")
 # Helper Functions
 # --------------------
 def preprocess_for_classification(img):
-    """Simple preprocessing that matches training: resize + rescale."""
+    """Preprocessing that matches training: resize + EfficientNet preprocess."""
     img = cv2.resize(img, (CLS_IMG_SIZE, CLS_IMG_SIZE))
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    img = img / 255.0
+    img = img.astype(np.float32)
+    img = preprocess_input(img)   # Scales to [-1, 1] matching training
     return np.expand_dims(img, axis=0)
 
 

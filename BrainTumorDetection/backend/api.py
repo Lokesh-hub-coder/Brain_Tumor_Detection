@@ -1,6 +1,7 @@
 from fastapi import APIRouter, File, UploadFile, HTTPException
 from fastapi.responses import JSONResponse
 import tensorflow as tf
+from tensorflow.keras.applications.efficientnet import preprocess_input
 from PIL import Image
 import io
 import json
@@ -47,7 +48,8 @@ async def predict(file: UploadFile = File(...)):
         # Simple preprocessing: must match training exactly (resize + rescale)
         img_np = np.array(image)
         img_resized = cv2.resize(img_np, (224, 224))
-        img_normalized = img_resized.astype(np.float32) / 255.0
+        img_float = img_resized.astype(np.float32)
+        img_normalized = preprocess_input(img_float)  # Scales to [-1,1] matching training
         input_tensor = np.expand_dims(img_normalized, axis=0)
 
         
