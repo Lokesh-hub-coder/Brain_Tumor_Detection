@@ -1,104 +1,66 @@
-import os
-import json
 import torch
-import torch.nn as nn
 import torch.optim as optim
-from dataset import get_dataloaders, generate_dummy_data
-from model import SimpleCNN
+import torch.nn as nn
+import os
+try:
+    from model import get_production_model
+    from dataset import get_dataloaders
+except ImportError:
+    from .model import get_production_model
+    from .dataset import get_dataloaders
 
-# Configuration
-DATA_DIR = "../../data"
-MODEL_SAVE_PATH = "../model/brain_tumor_model.pth"
-HISTORY_SAVE_PATH = "../model/training_history.json"
-BATCH_SIZE = 32
-EPOCHS = 10
-LR = 0.001
-
-def train():
+def run_training_pipeline(data_dir, epochs=50, batch_size=16):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Using device: {device}")
+    print(f"🖥️ Training on device: {device}")
 
-    # Ensure data
-    if not os.path.exists(DATA_DIR) or not os.listdir(DATA_DIR):
-        print("Data directory missing. Generating dummy data...")
-        generate_dummy_data(DATA_DIR)
-
-    # Data Loaders
-    train_loader, val_loader = get_dataloaders(DATA_DIR, batch_size=BATCH_SIZE)
-
-    # Model
-    model = SimpleCNN().to(device)
+    # 1. Initialize Pipeline Components
+    train_loader, val_loader = get_dataloaders(data_dir, batch_size=batch_size)
+    model = get_production_model().to(device)
     
-    # Loss and Optimizer
-    criterion = nn.BCELoss()
-    optimizer = optim.Adam(model.parameters(), lr=LR)
+    criterion = nn.CrossEntropyLoss()
+    optimizer = optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-2)
+    scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=3)
 
-    history = {'accuracy': [], 'val_accuracy': [], 'loss': [], 'val_loss': []}
+    best_val_loss = float('inf')
+    os.makedirs("../../models", exist_ok=True)
 
-    print("Starting training...")
-    for epoch in range(EPOCHS):
-        # Training Phase
+    # 2. Main Execution Loop
+    for epoch in range(epochs):
         model.train()
         running_loss = 0.0
-        correct = 0
-        total = 0
-        
-        for inputs, labels in train_loader:
-            inputs, labels = inputs.to(device), labels.to(device).unsqueeze(1)
+        for images, labels in train_loader:
+            images, labels = images.to(device), labels.to(device)
             
             optimizer.zero_grad()
-            outputs = model(inputs)
+            outputs = model(images)
             loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
-            
-            running_loss += loss.item() * inputs.size(0)
-            predicted = (outputs > 0.5).float()
-            total += labels.size(0)
-            correct += (predicted == labels).sum().item()
-            
-        epoch_loss = running_loss / len(train_loader.dataset)
-        epoch_acc = correct / total
-        
-        # Validation Phase
+            running_loss += loss.item()
+
+        # 3. Validation Logic
         model.eval()
         val_loss = 0.0
-        val_correct = 0
-        val_total = 0
-        
         with torch.no_grad():
-            for inputs, labels in val_loader:
-                inputs, labels = inputs.to(device), labels.to(device).unsqueeze(1)
-                outputs = model(inputs)
-                loss = criterion(outputs, labels)
-                
-                val_loss += loss.item() * inputs.size(0)
-                predicted = (outputs > 0.5).float()
-                val_total += labels.size(0)
-                val_correct += (predicted == labels).sum().item()
-                
-        val_epoch_loss = val_loss / len(val_loader.dataset)
-        val_epoch_acc = val_correct / val_total
-        
-        print(f"Epoch {epoch+1}/{EPOCHS} - "
-              f"Loss: {epoch_loss:.4f}, Acc: {epoch_acc:.4f} - "
-              f"Val Loss: {val_epoch_loss:.4f}, Val Acc: {val_epoch_acc:.4f}")
-        
-        history['loss'].append(epoch_loss)
-        history['accuracy'].append(epoch_acc)
-        history['val_loss'].append(val_epoch_loss)
-        history['val_accuracy'].append(val_epoch_acc)
+            for images, labels in val_loader:
+                images, labels = images.to(device), labels.to(device)
+                outputs = model(images)
+                val_loss += criterion(outputs, labels).item()
 
-    # Save Model
-    if not os.path.exists("../model"):
-        os.makedirs("../model")
-    torch.save(model.state_dict(), MODEL_SAVE_PATH)
-    print(f"Model saved to {MODEL_SAVE_PATH}")
+        avg_val_loss = val_loss / len(val_loader)
+        scheduler.step(avg_val_loss)
 
-    # Save History
-    with open(HISTORY_SAVE_PATH, 'w') as f:
-        json.dump(history, f)
-    print(f"History saved to {HISTORY_SAVE_PATH}")
+        print(f"Epoch {epoch+1}/{epochs} | Val Loss: {avg_val_loss:.4f}")
+
+        # 4. Critical Checkpointing
+        if avg_val_loss < best_val_loss:
+            best_val_loss = avg_val_loss
+            # Save into models folder
+            torch.save(model.state_dict(), "../../models/production_brain_model.pt")
+            print("💾 Better model checkpointed.")
+
+    print("✅ Full Pipeline Execution Complete.")
 
 if __name__ == "__main__":
-    train()
+    # Standard entry point for root data folder
+    run_training_pipeline("../../data/classification/train")

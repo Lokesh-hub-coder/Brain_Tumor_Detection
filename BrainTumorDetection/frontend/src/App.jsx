@@ -1,29 +1,45 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import Predict from './pages/Predict';
 import Metrics from './pages/Metrics';
 
+const PageTransition = ({ children }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 30, scale: 0.98 }}
+    animate={{ opacity: 1, y: 0, scale: 1 }}
+    exit={{ opacity: 0, y: -30, scale: 0.98, filter: 'blur(10px)' }}
+    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+  >
+    {children}
+  </motion.div>
+);
+
 function App() {
+  const location = useLocation();
+
   return (
-    <Router>
-      <div className="min-h-screen bg-gray-50 font-sans">
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/predict" element={<Predict />} />
-          <Route path="/metrics" element={<Metrics />} />
-        </Routes>
-        <footer className="bg-white border-t border-gray-200 mt-auto">
-          <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-            <p className="text-center text-sm text-gray-400">
-              © {new Date().getFullYear()} Automated Brain Tumor Detection System. Research Project.
-            </p>
-          </div>
-        </footer>
+    <div className="relative min-h-screen">
+      {/* Global Animated Neural Background */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 bg-grid opacity-[0.05] animate-grid"></div>
+        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-cyan-500/10 rounded-full blur-[150px]"></div>
+        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] bg-purple-600/10 rounded-full blur-[150px]"></div>
       </div>
-    </Router>
+
+      <div className="relative z-10">
+        <Navbar />
+        <AnimatePresence mode="wait">
+          <Routes location={location} key={location.pathname}>
+            <Route path="/" element={<PageTransition><Home /></PageTransition>} />
+            <Route path="/predict" element={<PageTransition><Predict /></PageTransition>} />
+            <Route path="/metrics" element={<PageTransition><Metrics /></PageTransition>} />
+          </Routes>
+        </AnimatePresence>
+      </div>
+    </div>
   );
 }
 

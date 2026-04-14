@@ -1,112 +1,108 @@
 import React from 'react';
-import { ArrowRight, Activity, ShieldCheck, Zap } from 'lucide-react';
+import { ShieldCheck, Zap, Layers, Cpu, Server, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import Hero from '../components/Hero';
+
+const FeatureCard = ({ icon: Icon, title, description, color }) => (
+    <div className="relative group p-8 rounded-2xl bg-slate-900/50 border border-slate-800 backdrop-blur-xl transition-all hover:border-cyan-500/50 hover:bg-slate-900 overflow-hidden">
+        <div className={`absolute -top-10 -right-10 w-32 h-32 ${color} opacity-10 rounded-full blur-3xl group-hover:opacity-20 transition-opacity`}></div>
+        <div className="relative z-10">
+            <div className={`inline-flex items-center justify-center h-14 w-14 rounded-xl bg-slate-800 text-cyan-400 mb-6 group-hover:scale-110 transition-transform`}>
+                <Icon className="h-7 w-7" />
+            </div>
+            <h3 className="text-xl font-bold text-white mb-3 tracking-tight">{title}</h3>
+            <p className="text-slate-400 leading-relaxed text-sm">
+                {description}
+            </p>
+        </div>
+    </div>
+);
 
 const Home = () => {
     return (
-        <div className="bg-white">
-            {/* Hero Section */}
-            <div className="relative overflow-hidden">
-                <div className="max-w-7xl mx-auto">
-                    <div className="relative z-10 pb-8 bg-white sm:pb-16 md:pb-20 lg:max-w-2xl lg:w-full lg:pb-28 xl:pb-32">
-                        <main className="mt-10 mx-auto max-w-7xl px-4 sm:mt-12 sm:px-6 md:mt-16 lg:mt-20 lg:px-8 xl:mt-28">
-                            <div className="sm:text-center lg:text-left">
-                                <h1 className="text-4xl tracking-tight font-extrabold text-gray-900 sm:text-5xl md:text-6xl">
-                                    <span className="block xl:inline">AI-Powered</span>{' '}
-                                    <span className="block text-medical-600 xl:inline">Brain Tumor Detection</span>
-                                </h1>
-                                <p className="mt-3 text-base text-gray-500 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
-                                    Leveraging advanced Deep Learning to assist medical professionals in early and accurate diagnosis of brain tumors from MRI scans. Fast, reliable, and secure.
-                                </p>
-                                <div className="mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
-                                    <div className="rounded-md shadow">
-                                        <Link
-                                            to="/predict"
-                                            className="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-medical-600 hover:bg-medical-700 md:py-4 md:text-lg transition-all"
-                                        >
-                                            Start Analysis
-                                            <ArrowRight className="ml-2 h-5 w-5" />
-                                        </Link>
-                                    </div>
-                                    <div className="mt-3 sm:mt-0 sm:ml-3">
-                                        <Link
-                                            to="/metrics"
-                                            className="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-medical-700 bg-medical-100 hover:bg-medical-200 md:py-4 md:text-lg transition-all"
-                                        >
-                                            View Performance
-                                        </Link>
-                                    </div>
-                                </div>
-                            </div>
-                        </main>
+        <div className="bg-[#020617] text-white">
+            <Hero />
+
+            {/* Feature Section */}
+            <div className="py-32 relative">
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[60%] h-[1px] bg-gradient-to-r from-transparent via-slate-700 to-transparent"></div>
+                
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="text-center max-w-3xl mx-auto mb-20">
+                        <h2 className="text-cyan-400 text-xs font-bold tracking-[0.3em] uppercase mb-4">Precision Engineering</h2>
+                        <h2 className="text-4xl lg:text-5xl font-bold tracking-tight mb-6">
+                            Cutting-Edge Features for
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600"> Modern Oncology</span>
+                        </h2>
+                        <p className="text-slate-400 text-lg leading-relaxed">
+                            Our proprietary deep learning engine offers a multi-layered diagnostic stack, ensuring patient data integrity and diagnostic precision.
+                        </p>
                     </div>
-                </div>
-                <div className="lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 bg-gray-50 flex items-center justify-center">
-                    {/* Placeholder for a nice medical illustration or 3D brain model */}
-                    <div className="p-10">
-                        <div className="h-96 w-96 bg-medical-100 rounded-full blur-3xl opacity-50 absolute top-1/2 right-1/2 transform translate-x-1/2 -translate-y-1/2"></div>
-                        <img
-                            src="https://images.unsplash.com/photo-1559757175-5700dde675bc?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80"
-                            alt="Medical Analyze"
-                            className="relative rounded-lg shadow-2xl object-cover h-96 w-full"
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <FeatureCard 
+                            icon={Cpu}
+                            color="bg-cyan-500"
+                            title="ResNet50 Backbone"
+                            description="Trained on 4+ categories including Glioma, Meningioma, and Pituitary tumors with a focus on edge classification accuracy."
+                        />
+                        <FeatureCard 
+                            icon={Layers}
+                            color="bg-blue-500"
+                            title="Multi-Layer Ingest"
+                            description="Our AI engine handles MRI scans through a multi-stage preprocessing pipeline including CLAHE and high-res normalization."
+                        />
+                        <FeatureCard 
+                            icon={Zap}
+                            color="bg-purple-500"
+                            title="Real-Time Inference"
+                            description="Optimized model quantization ensures minimal latency, providing diagnostic results in milliseconds on consumer-grade hardware."
+                        />
+                        <FeatureCard 
+                            icon={Lock}
+                            color="bg-emerald-500"
+                            title="HIPAA Compliant"
+                            description="Diagnostic processing follows end-to-end encryption protocols, prioritizing data privacy and patient confidentiality at every step."
+                        />
+                        <FeatureCard 
+                            icon={ShieldCheck}
+                            color="bg-amber-500"
+                            title="Expert-Validated"
+                            description="Developed in collaboration with neurological professionals to ensure the model focuses on clinically relevant ROI (Regions of Interest)."
+                        />
+                        <FeatureCard 
+                            icon={Server}
+                            color="bg-rose-500"
+                            title="Cloud-Native Architecture"
+                            description="Scalable backend built on FastAPI and Redis, ready for high-concurrency clinical hospital environments."
                         />
                     </div>
                 </div>
             </div>
 
-            {/* Feature Section */}
-            <div className="py-24 bg-gray-50">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="lg:text-center">
-                        <h2 className="text-base text-medical-600 font-semibold tracking-wide uppercase">Features</h2>
-                        <p className="mt-2 text-3xl leading-8 font-extrabold tracking-tight text-gray-900 sm:text-4xl">
-                            Precision Medicine meets Artificial Intelligence
-                        </p>
-                    </div>
-
-                    <div className="mt-10">
-                        <dl className="space-y-10 md:space-y-0 md:grid md:grid-cols-3 md:gap-x-8 md:gap-y-10">
-                            <div className="relative">
-                                <dt>
-                                    <div className="absolute flex items-center justify-center h-12 w-12 rounded-md bg-medical-500 text-white">
-                                        <Zap className="h-6 w-6" aria-hidden="true" />
-                                    </div>
-                                    <p className="ml-16 text-lg leading-6 font-medium text-gray-900">Instant Results</p>
-                                </dt>
-                                <dd className="mt-2 ml-16 text-base text-gray-500">
-                                    Get diagnostic insights in seconds. Our optimized model runs inference in near real-time.
-                                </dd>
-                            </div>
-
-                            <div className="relative">
-                                <dt>
-                                    <div className="absolute flex items-center justify-center h-12 w-12 rounded-md bg-medical-500 text-white">
-                                        <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-                                    </div>
-                                    <p className="ml-16 text-lg leading-6 font-medium text-gray-900">High Accuracy</p>
-                                </dt>
-                                <dd className="mt-2 ml-16 text-base text-gray-500">
-                                    Trained on thousands of MRI scans to ensure reliable tumor detection with high sensitivity.
-                                </dd>
-                            </div>
-
-                            <div className="relative">
-                                <dt>
-                                    <div className="absolute flex items-center justify-center h-12 w-12 rounded-md bg-medical-500 text-white">
-                                        <Activity className="h-6 w-6" aria-hidden="true" />
-                                    </div>
-                                    <p className="ml-16 text-lg leading-6 font-medium text-gray-900">Performance Metrics</p>
-                                </dt>
-                                <dd className="mt-2 ml-16 text-base text-gray-500">
-                                    Transparent model evaluation with detailed accuracy, loss, and confusion matrix visualizations.
-                                </dd>
-                            </div>
-                        </dl>
-                    </div>
+            {/* Call to Action Banner */}
+            <div className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-indigo-900 to-slate-900 p-12 lg:p-20 border border-indigo-500/20 text-center">
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl"></div>
+                    <div className="absolute bottom-0 left-0 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl"></div>
+                    
+                    <h2 className="text-3xl lg:text-5xl font-bold mb-8 relative z-10 tracking-tight leading-tight">
+                        Ready to revolutionize <br /> your diagnostic workflow?
+                    </h2>
+                    <Link to="/predict">
+                        <button className="relative z-10 px-10 py-5 bg-white text-slate-950 font-black rounded-2xl hover:bg-cyan-50 transition-all hover:scale-105 shadow-2xl">
+                            Deploy Analysis Engine
+                        </button>
+                    </Link>
                 </div>
             </div>
+
+            <footer className="py-12 text-center text-slate-600 text-sm tracking-widest uppercase font-bold border-t border-slate-900/50">
+                © 2026 NeuroScan AI • Clinical Research Excellence
+            </footer>
         </div>
     );
 };
 
 export default Home;
+

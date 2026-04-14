@@ -3,22 +3,22 @@ import cv2
 import numpy as np
 import tensorflow as tf
 import matplotlib.pyplot as plt
+from tensorflow.keras.applications.efficientnet import preprocess_input
 
 # --------------------
 # Configuration
 # --------------------
 # Note: Models load karte waqt hum compile=False use karenge
 # kyunki humein sirf prediction karni hai, training nahi.
-CLASS_MODEL_PATH = "models/classification_model.h5"
+CLASS_MODEL_PATH = "models/classification_model_v2.h5"
 SEG_MODEL_PATH = "models/segmentation_unet.h5"
 
-# Image Sizes (Jo training mein use kiye the wahi hone chahiye)
-CLS_IMG_SIZE = 224  # EfficientNet
+# Image Sizes (Must match training exactly)
+CLS_IMG_SIZE = 224  # EfficientNetB0
 SEG_IMG_SIZE = 256  # U-Net
 
 # ⚠️ IMPORTANT: Update these based on your training folder names!
 # Alphabetical order mein folder names check karo 'data/classification/train' mein
-# Example: {'glioma': 0, 'meningioma': 1, 'notumor': 2, 'pituitary': 3}
 CLASS_LABELS = {
     0: 'Glioma', 
     1: 'Meningioma', 
@@ -41,12 +41,13 @@ print("✅ Models Loaded Successfully!")
 # Helper Functions
 # --------------------
 def preprocess_for_classification(img):
-    """Resizes and normalizes image for EfficientNet"""
+    """Preprocessing that matches training: resize + EfficientNet preprocess."""
     img = cv2.resize(img, (CLS_IMG_SIZE, CLS_IMG_SIZE))
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    img = img / 255.0
-    img = np.expand_dims(img, axis=0) # Add batch dimension
-    return img
+    img = img.astype(np.float32)
+    img = preprocess_input(img)   # Scales to [-1, 1] matching training
+    return np.expand_dims(img, axis=0)
+
 
 def preprocess_for_segmentation(img):
     """Resizes and normalizes image for U-Net"""
